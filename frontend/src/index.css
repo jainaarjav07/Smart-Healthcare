@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #F8FAFC;
+    --text: #1E293B;
+    --muted: #64748B;
+    --border: rgba(0,0,0,0.08);
+    --card: rgba(255,255,255,0.9);
+    --card-border: rgba(255,255,255,0.6);
+  }
+  .dark {
+    --bg: #0D1117;
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --border: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.04);
+    --card-border: rgba(255,255,255,0.08);
+  }
+  * { @apply border-border; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+  .dark ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+}
+
+@layer components {
+  .glass-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    border-radius: 16px;
+  }
+  .gradient-btn {
+    background: linear-gradient(135deg, #00C9A7 0%, #0A2540 100%);
+    color: white;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(0,201,167,0.3);
+  }
+  .gradient-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(0,201,167,0.4);
+  }
+  .gradient-btn:active { transform: translateY(0); }
+  .stat-number { font-family: 'JetBrains Mono', monospace; }
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all duration-200;
+    color: var(--muted);
+  }
+  .sidebar-item:hover {
+    background: rgba(0,201,167,0.08);
+    color: #00C9A7;
+  }
+  .sidebar-item.active {
+    background: rgba(0,201,167,0.12);
+    color: #00C9A7;
+  }
+  .input-field {
+    @apply w-full px-4 py-2.5 rounded-md text-sm transition-all duration-200 outline-none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .input-field:focus {
+    border-color: #00C9A7;
+    box-shadow: 0 0 0 3px rgba(0,201,167,0.1);
+  }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-md;
+    background: linear-gradient(90deg, var(--border) 25%, rgba(0,0,0,0.04) 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+}

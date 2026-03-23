@@ -1,0 +1,63 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "MediCore API",
+    "version": "1.0.0",
+    "description": "Smart Healthcare Management System REST API"
+  },
+  "servers": [{ "url": "/api", "description": "API Server" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "email": { "type": "string" }, "password": { "type": "string" } } } } }
+        },
+        "responses": { "200": { "description": "Login successful" }, "401": { "description": "Invalid credentials" } }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register new user",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "properties": { "name": { "type": "string" }, "email": { "type": "string" }, "password": { "type": "string" }, "role": { "type": "string", "enum": ["patient", "doctor", "admin"] } } } } }
+        },
+        "responses": { "201": { "description": "User created" }, "409": { "description": "Email already exists" } }
+      }
+    },
+    "/appointments": {
+      "get": { "tags": ["Appointments"], "summary": "List appointments", "responses": { "200": { "description": "List of appointments" } } },
+      "post": { "tags": ["Appointments"], "summary": "Book appointment", "responses": { "201": { "description": "Appointment created" } } }
+    },
+    "/appointments/slots/{doctorId}/{date}": {
+      "get": { "tags": ["Appointments"], "summary": "Get available slots", "parameters": [{ "name": "doctorId", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "date", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Available time slots" } } }
+    },
+    "/doctors": {
+      "get": { "tags": ["Doctors"], "summary": "List doctors", "responses": { "200": { "description": "List of doctors" } } }
+    },
+    "/patients": {
+      "get": { "tags": ["Patients"], "summary": "List patients (admin/doctor)", "responses": { "200": { "description": "List of patients" } } }
+    },
+    "/ehr/{patientId}": {
+      "get": { "tags": ["EHR"], "summary": "Get patient EHR records", "parameters": [{ "name": "patientId", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "EHR records" } } }
+    },
+    "/analytics/overview": {
+      "get": { "tags": ["Analytics"], "summary": "Get system analytics (admin)", "responses": { "200": { "description": "Analytics data" } } }
+    },
+    "/predictions/forecast": {
+      "get": { "tags": ["Predictions"], "summary": "Get ML demand forecast (admin)", "responses": { "200": { "description": "7-day forecast" } } }
+    }
+  }
+}
