@@ -18,17 +18,17 @@ export default function AdminDashboard() {
     <div className="space-y-6 max-w-7xl">
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Patients" value={a.totalPatients} change={12} icon={<span className="text-xl">👥</span>} color="teal" delay={0.1} />
-        <StatCard title="Active Doctors" value={a.activeDoctors} change={5} icon={<span className="text-xl">👨⚕️</span>} color="blue" delay={0.2} />
-        <StatCard title="Today's Appointments" value={a.todayAppointments} change={8} icon={<span className="text-xl">📅</span>} color="purple" delay={0.3} />
-        <StatCard title="Occupancy Rate" value={a.occupancyRate} suffix="%" change={-3} icon={<span className="text-xl">🏥</span>} color="orange" delay={0.4} />
+        <StatCard title="Total Patients" value={patients.length} change={12} icon={<span className="text-xl">👥</span>} color="teal" delay={0.1} />
+        <StatCard title="Active Doctors" value={doctors.filter(d => d.isAvailable).length} change={5} icon={<span className="text-xl">👨⚕️</span>} color="blue" delay={0.2} />
+        <StatCard title="Today's Appointments" value={todayAppts.length} change={8} icon={<span className="text-xl">📅</span>} color="purple" delay={0.3} />
+        <StatCard title="Pending Confirmation" value={pendingCount} icon={<span className="text-xl">⏳</span>} color="orange" delay={0.4} />
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Completed Today" value={a.completedToday} icon={<span className="text-xl">✅</span>} color="green" delay={0.1} />
+        <StatCard title="Completed Today" value={completedToday} icon={<span className="text-xl">✅</span>} color="green" delay={0.1} />
         <StatCard title="Avg Wait Time" value={a.avgWaitTime} suffix=" min" icon={<span className="text-xl">⏱️</span>} color="blue" delay={0.2} />
-        <StatCard title="Active Patients" value={a.activePatients} icon={<span className="text-xl">🏃</span>} color="teal" delay={0.3} />
-        <StatCard title="Total Doctors" value={a.totalDoctors} icon={<span className="text-xl">🩺</span>} color="purple" delay={0.4} />
+        <StatCard title="AI Optimizations" value={optimizerEvents.length} icon={<span className="text-xl">🤖</span>} color="teal" delay={0.3} />
+        <StatCard title="Waitlisted" value={waitlist.filter(w => !w.notified).length} icon={<span className="text-xl">📋</span>} color="purple" delay={0.4} />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -89,7 +89,7 @@ export default function AdminDashboard() {
         <div className="glass-card p-6">
           <h2 className="font-semibold text-[var(--text)] mb-4">Doctor Performance</h2>
           <div className="space-y-3">
-            {mockDoctors.slice(0, 5).map((doc, i) => (
+            {doctors.slice(0, 5).map((doc, i) => (
               <div key={doc.id} className="flex items-center gap-3">
                 <span className={cn('w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold', i === 0 ? 'bg-yellow-100 text-yellow-600' : i === 1 ? 'bg-gray-100 text-gray-600' : i === 2 ? 'bg-orange-100 text-orange-600' : 'bg-[var(--bg)] text-[var(--muted)]')}>
                   {i + 1}

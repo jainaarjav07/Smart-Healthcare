@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { mockPatients, mockAppointments, mockEHR } from '../../lib/mockData'
+import { useDataStore } from '../../store/dataStore'
 import { Avatar, Badge, Button } from '../../components/ui'
 import { formatDate, cn } from '../../lib/utils'
 import type { Patient } from '../../types'
 
 export default function DoctorPatients() {
-  const [selected, setSelected] = useState<Patient | null>(null)
-  const [search, setSearch] = useState('')
-
-  const filtered = mockPatients.filter(p =>
+  const { patients, appointments, ehrRecords } = useDataStore()
     p.name.toLowerCase().includes(search.toLowerCase()) ||
     p.email.toLowerCase().includes(search.toLowerCase())
   )
