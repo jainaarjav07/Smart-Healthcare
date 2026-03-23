@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { mockDoctors } from '../../lib/mockData'
-import { Avatar, Badge, Button, Input, Select } from '../../components/ui'
+import { useDataStore } from '../../store/dataStore'
+import { useAppStore } from '../../store'
+import { Avatar, Badge, Button, Input } from '../../components/ui'
 import { cn, formatTime } from '../../lib/utils'
 import type { Doctor } from '../../types'
 
 const specialties = ['All', 'Cardiology', 'Neurology', 'Pediatrics', 'Orthopedics', 'Dermatology', 'Psychiatry']
-const timeSlots = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30']
-const unavailableSlots = ['09:30', '10:30', '14:30']
 
 function DoctorCard({ doctor, onSelect, selected }: { doctor: Doctor; onSelect: () => void; selected: boolean }) {
   return (
@@ -39,6 +38,8 @@ function DoctorCard({ doctor, onSelect, selected }: { doctor: Doctor; onSelect: 
 }
 
 export default function BookAppointment() {
+  const { doctors, addAppointment, getAvailableSlots, waitlist, addToWaitlist } = useDataStore()
+  const { user } = useAppStore()
   const [step, setStep] = useState(1)
   const [specialty, setSpecialty] = useState('All')
   const [search, setSearch] = useState('')
@@ -49,20 +50,59 @@ export default function BookAppointment() {
   const [reason, setReason] = useState('')
   const [booked, setBooked] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [joinWaitlist, setJoinWaitlist] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
 
-  const filtered = mockDoctors.filter(d =>
+  const filtered = doctors.filter(d =>
     (specialty === 'All' || d.specialty === specialty) &&
     (d.name.toLowerCase().includes(search.toLowerCase()) || d.specialty.toLowerCase().includes(search.toLowerCase()))
   )
 
+  const slots = selectedDoctor && selectedDate ? getAvailableSlots(selectedDoctor.id, selectedDate) : []
+  const hasAvailableSlots = slots.some(s => s.available)
   const minDate = new Date().toISOString().split('T')[0]
   const maxDate = new Date(Date.now() + 86400000 * 30).toISOString().split('T')[0]
 
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3500) }
+
   const handleBook = async () => {
+    if (!selectedDoctor || !selectedDate || !selectedSlot || !reason) return
     setLoading(true)
-    await new Promise(r => setTimeout(r, 1200))
+    await new Promise(r => setTimeout(r, 800))
+    addAppointment({
+      patientId: user?.id || 'p1',
+      patientName: user?.name || 'Alex Thompson',
+      doctorId: selectedDoctor.id,
+      doctorName: selectedDoctor.name,
+      doctorSpecialty: selectedDoctor.specialty,
+      date: selectedDate,
+      time: selectedSlot,
+      duration: 30,
+      status: 'scheduled',
+      type: appointmentType,
+      reason
+    })
     setBooked(true)
     setLoading(false)
+  }
+
+  const handleJoinWaitlist = () => {
+    if (!selectedDoctor || !selectedDate || !reason) return
+    addToWaitlist({
+      patientId: user?.id || 'p1',
+      patientName: user?.name || 'Alex Thompson',
+      doctorId: selectedDoctor.id,
+      doctorName: selectedDoctor.name,
+      doctorSpecialty: selectedDoctor.specialty,
+      date: selectedDate,
+      reason
+    })
+    setJoinWaitlist(false)
+    showToast('✓ Added to waitlist! AI will auto-book you when a slot opens.')
+    setStep(1)
+    setSelectedDoctor(null)
+    setSelectedDate('')
+    setReason('')
   }
 
   if (booked) {
@@ -78,7 +118,7 @@ export default function BookAppointment() {
             <div className="flex justify-between text-sm"><span className="text-[var(--muted)]">Time</span><span className="font-medium text-[var(--text)]">{formatTime(selectedSlot)}</span></div>
             <div className="flex justify-between text-sm"><span className="text-[var(--muted)]">Type</span><span className="font-medium text-[var(--text)] capitalize">{appointmentType}</span></div>
           </div>
-          <p className="text-xs text-[var(--muted)] mb-4">📧 Confirmation sent to your email. Reminder 24hrs before.</p>
+          <p className="text-xs text-[var(--muted)] mb-4">📧 Confirmation sent. Reminder 24hrs before.</p>
           <Button onClick={() => { setBooked(false); setStep(1); setSelectedDoctor(null); setSelectedSlot(''); setReason('') }} className="w-full justify-center">
             Book Another
           </Button>
@@ -89,6 +129,16 @@ export default function BookAppointment() {
 
   return (
     <div className="max-w-5xl space-y-6">
+      {/* Toast */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+            className="fixed top-4 right-4 z-50 bg-[#00C9A7] text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium">
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Progress */}
       <div className="glass-card p-4">
         <div className="flex items-center gap-2">
@@ -108,27 +158,23 @@ export default function BookAppointment() {
         {step === 1 && (
           <motion.div key="step1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
             <div className="flex flex-col sm:flex-row gap-3">
-              <Input placeholder="Search doctors by name or specialty..." value={search} onChange={e => setSearch(e.target.value)} icon={<span>🔍</span>} className="flex-1" />
-              <select value={specialty} onChange={e => setSpecialty(e.target.value)} className="input-field w-full sm:w-48">
+              <input placeholder="Search doctors..." value={search} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)} className="input-field flex-1" />
+              <select value={specialty} onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSpecialty(e.target.value)} className="input-field w-full sm:w-48">
                 {specialties.map(s => <option key={s}>{s}</option>)}
               </select>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
               {filtered.map(doc => (
-                <DoctorCard key={doc.id} doctor={doc} selected={selectedDoctor?.id === doc.id}
-                  onSelect={() => setSelectedDoctor(doc)} />
+                <DoctorCard key={doc.id} doctor={doc} selected={selectedDoctor?.id === doc.id} onSelect={() => setSelectedDoctor(doc)} />
               ))}
               {filtered.length === 0 && (
                 <div className="col-span-2 text-center py-12 text-[var(--muted)]">
-                  <p className="text-4xl mb-2">🔍</p>
-                  <p>No doctors found matching your criteria</p>
+                  <p className="text-4xl mb-2">🔍</p><p>No doctors found</p>
                 </div>
               )}
             </div>
             <div className="flex justify-end">
-              <Button onClick={() => setStep(2)} disabled={!selectedDoctor} className="px-8">
-                Continue →
-              </Button>
+              <Button onClick={() => setStep(2)} disabled={!selectedDoctor}>Continue →</Button>
             </div>
           </motion.div>
         )}
@@ -148,7 +194,7 @@ export default function BookAppointment() {
               <div className="glass-card p-5">
                 <h3 className="font-semibold text-[var(--text)] mb-4">Select Date</h3>
                 <input type="date" min={minDate} max={maxDate} value={selectedDate}
-                  onChange={e => setSelectedDate(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setSelectedDate(e.target.value); setSelectedSlot('') }}
                   className="input-field" />
                 <div className="mt-4">
                   <p className="text-sm font-medium text-[var(--text)] mb-3">Appointment Type</p>
@@ -164,31 +210,68 @@ export default function BookAppointment() {
               </div>
 
               <div className="glass-card p-5">
-                <h3 className="font-semibold text-[var(--text)] mb-4">Available Slots</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-[var(--text)]">Available Slots</h3>
+                  {selectedDate && !hasAvailableSlots && (
+                    <span className="text-xs text-red-500 font-medium">Fully booked</span>
+                  )}
+                </div>
                 {!selectedDate ? (
                   <p className="text-sm text-[var(--muted)] text-center py-4">Select a date first</p>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2">
-                    {timeSlots.map(slot => {
-                      const isUnavailable = unavailableSlots.includes(slot)
-                      return (
-                        <button key={slot} disabled={isUnavailable} onClick={() => setSelectedSlot(slot)}
-                          className={cn('py-2 px-2 rounded-lg text-xs font-medium transition-all', isUnavailable ? 'bg-[var(--border)] text-[var(--muted)] cursor-not-allowed line-through' : selectedSlot === slot ? 'bg-[#00C9A7] text-white' : 'bg-[var(--bg)] text-[var(--text)] hover:bg-[#00C9A7]/10 hover:text-[#00C9A7]')}>
-                          {formatTime(slot)}
+                  <>
+                    <div className="grid grid-cols-3 gap-2">
+                      {slots.map(slot => (
+                        <button key={slot.time} disabled={!slot.available} onClick={() => setSelectedSlot(slot.time)}
+                          className={cn('py-2 px-2 rounded-lg text-xs font-medium transition-all relative', !slot.available ? 'bg-[var(--border)] text-[var(--muted)] cursor-not-allowed line-through' : selectedSlot === slot.time ? 'bg-[#00C9A7] text-white' : slot.freedByAI ? 'bg-[#00C9A7]/20 text-[#00C9A7] border border-[#00C9A7]/40' : 'bg-[var(--bg)] text-[var(--text)] hover:bg-[#00C9A7]/10 hover:text-[#00C9A7]')}>
+                          {formatTime(slot.time)}
+                          {slot.freedByAI && <span className="absolute -top-1 -right-1 text-[8px] bg-[#00C9A7] text-white rounded-full px-1">AI</span>}
                         </button>
-                      )
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                    {!hasAvailableSlots && (
+                      <div className="mt-4 p-3 bg-[#00C9A7]/10 rounded-xl border border-[#00C9A7]/20">
+                        <p className="text-xs font-semibold text-[#00C9A7] mb-1">🤖 AI Waitlist Available</p>
+                        <p className="text-xs text-[var(--muted)] mb-2">No slots today. Join the AI waitlist — you'll be auto-booked when a slot opens.</p>
+                        <Button size="sm" variant="outline" onClick={() => setJoinWaitlist(true)} className="w-full justify-center text-xs">
+                          Join AI Waitlist
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
 
             <div className="glass-card p-5">
               <h3 className="font-semibold text-[var(--text)] mb-3">Reason for Visit</h3>
-              <textarea value={reason} onChange={e => setReason(e.target.value)} rows={3}
+              <textarea value={reason} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)} rows={3}
                 placeholder="Briefly describe your symptoms or reason for the appointment..."
                 className="input-field resize-none" />
             </div>
+
+            {/* Waitlist modal */}
+            <AnimatePresence>
+              {joinWaitlist && (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4">
+                  <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="glass-card p-6 max-w-sm w-full">
+                    <h3 className="font-bold text-[var(--text)] mb-2">🤖 Join AI Waitlist</h3>
+                    <p className="text-sm text-[var(--muted)] mb-4">
+                      When a patient cancels or finishes early, our AI will automatically book you into the freed slot and notify you instantly.
+                    </p>
+                    {!reason && (
+                      <textarea value={reason} onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setReason(e.target.value)} rows={2}
+                        placeholder="Reason for visit..." className="input-field resize-none mb-3 text-sm" />
+                    )}
+                    <div className="flex gap-3">
+                      <Button variant="secondary" onClick={() => setJoinWaitlist(false)} className="flex-1 justify-center">Cancel</Button>
+                      <Button onClick={handleJoinWaitlist} disabled={!reason} className="flex-1 justify-center">Join Waitlist</Button>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div className="flex gap-3 justify-end">
               <Button variant="secondary" onClick={() => setStep(1)}>← Back</Button>

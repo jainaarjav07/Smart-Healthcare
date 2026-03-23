@@ -1,14 +1,18 @@
 import { motion } from 'framer-motion'
 import { StatCard, Badge } from '../../components/ui'
-import { mockAnalytics, mockAppointments, mockDoctors } from '../../lib/mockData'
+import { useDataStore } from '../../store/dataStore'
+import { mockAnalytics } from '../../lib/mockData'
 import { statusColors, cn } from '../../lib/utils'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, PieChart, Pie, Cell } from 'recharts'
-
-const COLORS = ['#00C9A7', '#7C6FF7', '#0A2540', '#F59E0B', '#EF4444', '#22C55E']
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid } from 'recharts'
 
 export default function AdminDashboard() {
+  const { appointments, doctors, patients, optimizerEvents, waitlist } = useDataStore()
   const a = mockAnalytics
-  const recentAppts = mockAppointments.slice(0, 5)
+  const today = new Date().toISOString().split('T')[0]
+  const todayAppts = appointments.filter(ap => ap.date === today)
+  const recentAppts = [...appointments].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
+  const pendingCount = appointments.filter(a => a.status === 'scheduled').length
+  const completedToday = todayAppts.filter(a => a.status === 'completed').length
 
   return (
     <div className="space-y-6 max-w-7xl">
